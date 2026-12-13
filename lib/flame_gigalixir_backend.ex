@@ -57,6 +57,7 @@ defmodule FLAMEGigalixirBackend do
             log: nil
 
   @retry 10
+  @user_agent "GigalixirFLAME/#{Mix.Project.config()[:version]}"
 
   @valid_opts [
     :app,
@@ -209,11 +210,12 @@ defmodule FLAMEGigalixirBackend do
     "Basic #{Base.encode64("#{username}:#{password}")}"
   end
 
-  defp http_post!(url, remaining_tries, opts) do
+  @doc false
+  def http_post!(url, remaining_tries, opts) do
     Keyword.validate!(opts, [:headers, :body, :connect_timeout, :content_type])
 
     headers =
-      for {field, val} <- Keyword.fetch!(opts, :headers),
+      for {field, val} <- [{"User-Agent", @user_agent} | Keyword.fetch!(opts, :headers)],
           do: {String.to_charlist(field), val}
 
     body = Keyword.fetch!(opts, :body)
@@ -251,10 +253,10 @@ defmodule FLAMEGigalixirBackend do
         http_post!(url, remaining_tries - 1, opts)
 
       {:ok, {{_, status, reason}, _, resp_body}} ->
-        raise "failed POST #{url} with #{inspect(status)} (#{inspect(reason)}): #{inspect(resp_body)} #{inspect(headers)}"
+        raise "failed POST #{url} with #{inspect(status)} (#{inspect(reason)}): #{inspect(resp_body)}"
 
       {:error, reason} ->
-        raise "failed POST #{url} with #{inspect(reason)} #{inspect(headers)}"
+        raise "failed POST #{url} with #{inspect(reason)}"
     end
   end
 

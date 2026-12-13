@@ -68,4 +68,62 @@ defmodule FLAMEGigalixirBackendTest do
 
     assert Runner.new(backend: FLAMEGigalixirBackend)
   end
+
+  describe "http_post!/3" do
+    defp serve_once(response) do
+      {:ok, listen} = :gen_tcp.listen(0, [:binary, active: false, reuseaddr: true])
+      {:ok, port} = :inet.port(listen)
+      parent = self()
+
+      Task.start_link(fn ->
+        {:ok, sock} = :gen_tcp.accept(listen)
+        {:ok, req} = :gen_tcp.recv(sock, 0, 5_000)
+        send(parent, {:request, req})
+        :gen_tcp.send(sock, response)
+        :gen_tcp.close(sock)
+      end)
+
+      {listen, port}
+    end
+
+    defp post_opts do
+      [
+        content_type: "application/json",
+        headers: [{"Authorization", "Basic c2VjcmV0LWNyZWRlbnRpYWw="}],
+        connect_timeout: 1_000,
+        body: "{}"
+      ]
+    end
+
+    test "error on a bad status holds no credentials and the request sends a user agent" do
+      {listen, port} =
+        serve_once("HTTP/1.1 500 Internal Server Error\r\nContent-Length: 0\r\n\r\n")
+
+      error =
+        assert_raise RuntimeError, fn ->
+          FLAMEGigalixirBackend.http_post!("http://127.0.0.1:#{port}/x", 0, post_opts())
+        end
+
+      :gen_tcp.close(listen)
+      refute error.message =~ "Authorization"
+      refute error.message =~ "c2VjcmV0LWNyZWRlbnRpYWw="
+
+      assert_receive {:request, req}
+      version = Mix.Project.config()[:version]
+      assert req =~ "user-agent: GigalixirFLAME/#{version}\r\n"
+    end
+
+    test "error on a connection failure holds no credentials" do
+      {listen, port} = serve_once("")
+      :gen_tcp.close(listen)
+
+      error =
+        assert_raise RuntimeError, fn ->
+          FLAMEGigalixirBackend.http_post!("http://127.0.0.1:#{port}/x", 0, post_opts())
+        end
+
+      refute error.message =~ "Authorization"
+      refute error.message =~ "c2VjcmV0LWNyZWRlbnRpYWw="
+    end
+  end
 end
