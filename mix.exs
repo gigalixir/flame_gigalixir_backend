@@ -2,7 +2,7 @@ defmodule FLAMEGigalixirBackend.MixProject do
   use Mix.Project
 
   @source_url "https://github.com/gigalixir/flame_gigalixir_backend"
-  @version "0.1.1"
+  @version "0.1.2"
 
   def project do
     [
@@ -36,7 +36,7 @@ defmodule FLAMEGigalixirBackend.MixProject do
       {:flame, "~> 0.4.0 or ~> 0.5.0"},
       {:jason, ">= 0.0.0"},
       {:libcluster, "~> 3.3"},
-      {:ex_doc, ">= 0.0.0", only: :dev, runtime: false},
+      {:ex_doc, ">= 0.0.0", only: :dev, runtime: false}
     ]
   end
 
@@ -46,7 +46,7 @@ defmodule FLAMEGigalixirBackend.MixProject do
       maintainers: ["Gigalixir"],
       licenses: ["MIT"],
       links: %{
-        "GitHub" => @source_url,
+        "GitHub" => @source_url
       },
       files: ["lib", "mix.exs", "README*", "LICENSE*", "CHANGELOG.md"]
     ]
